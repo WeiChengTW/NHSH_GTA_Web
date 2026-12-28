@@ -127,7 +127,7 @@ const warm = new Promise(f => addEventListener('DOMContentLoaded', f)).then(asyn
 	say('');
 }).catch(e => console.warn('shaders not prepared', e));
 // The big files are stored packed (GitHub Pages does not pack them) and in parts below 50 MB: put them together again before the engine sees them.
-(() => { const get = window.fetch, parts = {"index.pck": {"count": 4, "size": 288778388}, "index.wasm": {"count": 1, "size": 32012415}};
+(() => { const get = window.fetch, parts = {"index.pck": {"count": 4, "size": 288840628}, "index.wasm": {"count": 1, "size": 32012415}};
 window.fetch = async (u, o) => {
 	const name = String(u.url || u).split('/').pop().split('?')[0], n = parts[name]; if (!n) return get(u, o);
 	const all = await Promise.all([...Array(n.count).keys()].map(i => get(name + '.gz.' + i, o))); if (all.some(r => !r.ok)) return all.find(r => !r.ok);
@@ -153,7 +153,7 @@ window.fetch = async (u, o) => {
 
 		<script src="index.js"></script>
 		<script>
-const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":288778388,"index.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":288840628,"index.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
 const GODOT_THREADS_ENABLED = false;
 const engine = new Engine(GODOT_CONFIG);
 
