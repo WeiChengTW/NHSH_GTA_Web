@@ -57,9 +57,17 @@
 |---|---|
 | 道路、公園、捷運、公車站 | © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors（ODbL） |
 | 地形 | 內政部 20 m 網格數值地形模型（政府資料開放授權條款第 1 版） |
-| 校舍與建物輪廓 | 內政部國土測繪中心 臺灣通用電子地圖 |
+| 校舍、建物、道路與水域輪廓 | 內政部國土測繪中心 國土測繪圖資服務雲「臺灣通用電子地圖」（[服務使用條款](https://maps.nlsc.gov.tw/pro/use_clause.jsp)） |
+| 樹木分布、屋頂顏色 | 內政部國土測繪中心 國土測繪圖資服務雲 正射影像（只用來量測，影像沒有放進遊戲） |
 | 門牌與樓層 | 臺北市政府民政局 門牌位置數值資料（政府資料開放授權條款第 1 版） |
 | 店家 | Overture Maps Foundation、OpenStreetMap contributors |
 | 字型 | Noto Sans TC、Noto Emoji 等 Noto 字型（SIL Open Font License 1.1） |
+
+依政府資料開放授權條款使用的資料：
+
+- 內政部 2026「內政部 20 公尺網格數值地形模型資料（臺北市）」
+- 臺北市政府民政局 2026「臺北市門牌位置數值資料」
+
+此開放資料依政府資料開放授權條款 (Open Government Data License) 進行公眾釋出，使用者於遵守本條款各項規定之前提下，得利用之。政府資料開放授權條款：https://data.gov.tw/license
 
 地圖與店家資料可能過時或有誤，不適合拿來導航。
