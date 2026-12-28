@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8">
+		<meta name="viewport" content="width=device-width, user-scalable=no, initial-scale=1.0">
+		<title>內湖高中 NHSH</title>
+		<style>
+html, body, #canvas {
+	margin: 0;
+	padding: 0;
+	border: 0;
+}
+
+body {
+	color: white;
+	background-color: black;
+	overflow: hidden;
+	touch-action: none;
+}
+
+#canvas {
+	display: block;
+}
+
+#canvas:focus {
+	outline: none;
+}
+
+#status, #status-splash, #status-progress {
+	position: absolute;
+	left: 0;
+	right: 0;
+}
+
+#status, #status-splash {
+	top: 0;
+	bottom: 0;
+}
+
+#status {
+	background-color: #242424;
+	display: flex;
+	flex-direction: column;
+	justify-content: center;
+	align-items: center;
+	visibility: hidden;
+}
+
+#status-splash {
+	max-height: 100%;
+	max-width: 100%;
+	margin: auto;
+}
+
+#status-splash.show-image--false {
+	display: none;
+}
+
+#status-splash.fullsize--true {
+	height: 100%;
+	width: 100%;
+	object-fit: contain;
+}
+
+#status-splash.use-filter--false {
+	image-rendering: pixelated;
+}
+
+#status-progress, #status-notice {
+	display: none;
+}
+
+#status-progress {
+	bottom: 10%;
+	width: 50%;
+	margin: 0 auto;
+}
+
+#status-notice {
+	background-color: #5b3943;
+	border-radius: 0.5rem;
+	border: 1px solid #9b3943;
+	color: #e0e0e0;
+	font-family: 'Noto Sans', 'Droid Sans', Arial, sans-serif;
+	line-height: 1.3;
+	margin: 0 2rem;
+	overflow: hidden;
+	padding: 1rem;
+	text-align: center;
+	z-index: 1;
+}
+		</style>
+		<link id="-gd-engine-icon" rel="icon" type="image/png" href="index.icon.png" />
+<link rel="apple-touch-icon" href="index.apple-touch-icon.png"/>
+<meta name="robots" content="noindex">
+<style>#note { position: fixed; bottom: 8%; width: 100%; text-align: center; color: #ddd; font: 16px sans-serif; pointer-events: none; }</style>
+<script>
+// Browsers build shaders one by one the first time they are drawn: over a minute of standing still. So the known ones (shaders.json.gz) are built side by side on the game's own canvas (attributes: what the engine asks for)
+// while the game downloads, and linkProgram hands them over when the engine asks for the same sources. Unknown ones are built the usual way.
+// Make that file again after shader changes: open the page with ?record, go through the places that matter, saveShaders() in the console, gzip into web/.
+const say = s => { let n = document.getElementById('note'); if (!n) { n = document.createElement('div'); n.id = 'note'; document.body.append(n); } n.textContent = s; };
+const warm = new Promise(f => addEventListener('DOMContentLoaded', f)).then(async () => {
+	const gl = document.getElementById('canvas').getContext('webgl2', { alpha: false, antialias: false, preserveDrawingBuffer: true }); if (!gl) return;
+	// The engine asks every frame whether the scissor test is on, and each question waits for the graphics card (5 ms): remember it here instead.
+	let cut = false; const { enable, disable, getParameter } = Object.fromEntries(['enable', 'disable', 'getParameter'].map(k => [k, gl[k].bind(gl)]));
+	gl.enable = c => { if (c === gl.SCISSOR_TEST) cut = true; enable(c); }; gl.disable = c => { if (c === gl.SCISSOR_TEST) cut = false; disable(c); }; gl.getParameter = k => k === gl.SCISSOR_TEST ? cut : getParameter(k);
+	const record = location.search.includes('record'), ext = gl.getExtension('KHR_parallel_shader_compile'); if (!ext) return;
+	const ready = new Map(), seen = new Map(), own = k => gl[k].bind(gl), key = p => JSON.stringify([p.v, p.f, p.out || null]);
+	const { createProgram, linkProgram, shaderSource, attachShader, transformFeedbackVaryings } = Object.fromEntries(['createProgram', 'linkProgram', 'shaderSource', 'attachShader', 'transformFeedbackVaryings'].map(k => [k, own(k)]));
+	{
+		const { lines, programs } = await new Response((await fetch('shaders.json.gz')).body.pipeThrough(new DecompressionStream('gzip'))).json();
+		for (const [v, f, out] of programs) {
+			const p = createProgram(); [p.v, p.f] = [v, f].map(s => s.map(i => lines[i]).join('\n')); p.out = out;
+			for (const [t, s] of [[gl.VERTEX_SHADER, p.v], [gl.FRAGMENT_SHADER, p.f]]) { const x = gl.createShader(t); shaderSource(x, s); gl.compileShader(x); attachShader(p, x); }
+			if (out) transformFeedbackVaryings(p, ...out); linkProgram(p); ready.set(key(p), p);
+		}
+	}
+	gl.shaderSource = (x, s) => { x.src = s; shaderSource(x, s); };
+	gl.attachShader = (p, x) => { p[gl.getShaderParameter(x, gl.SHADER_TYPE) === gl.VERTEX_SHADER ? 'v' : 'f'] = x.src; attachShader(p, x); };
+	gl.transformFeedbackVaryings = (p, ...out) => { p.out = out; transformFeedbackVaryings(p, ...out); };
+	gl.linkProgram = p => { const k = key(p), q = ready.get(k); if (record) seen.set(k, p); if (q && gl.getProgramParameter(q, gl.LINK_STATUS)) { p.made = q; ready.delete(k); } else linkProgram(p); };
+	for (const k of ['useProgram', 'deleteProgram', 'getProgramParameter', 'getProgramInfoLog', 'getActiveAttrib', 'getAttribLocation', 'getActiveUniform', 'getActiveUniformBlockName', 'getUniformBlockIndex', 'getUniformLocation', 'uniformBlockBinding']) { const f = own(k); gl[k] = (p, ...a) => f(p && p.made || p, ...a); }
+	window.saveShaders = () => { const L = new Map(), at = s => s.split('\n').map(l => { if (!L.has(l)) L.set(l, L.size); return L.get(l); }), programs = [...seen.values()].map(p => [at(p.v), at(p.f), p.out || null]);
+		const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify({ lines: [...L.keys()], programs })])); a.download = 'shaders.json'; a.click(); };
+	const all = [...ready.values()];
+	for (let n = 0; n < all.length;) { n = all.filter(p => gl.getProgramParameter(p, ext.COMPLETION_STATUS_KHR)).length; say(`正在準備畫面 ${n} / ${all.length}`); await new Promise(f => setTimeout(f, 200)); }
+	say('');
+}).catch(e => console.warn('shaders not prepared', e));
+// The big files are stored packed (GitHub Pages does not pack them) and in parts below 50 MB: put them together again before the engine sees them.
+(() => { const get = window.fetch, parts = {"index.pck": {"count": 4, "size": 288778388}, "index.wasm": {"count": 1, "size": 32012415}};
+window.fetch = async (u, o) => {
+	const name = String(u.url || u).split('/').pop().split('?')[0], n = parts[name]; if (!n) return get(u, o);
+	const all = await Promise.all([...Array(n.count).keys()].map(i => get(name + '.gz.' + i, o))); if (all.some(r => !r.ok)) return all.find(r => !r.ok);
+	let i = 0, r = null; const joined = new ReadableStream({ async pull(c) { for (;;) { if (!r) { if (i === all.length) { await warm; return c.close(); } r = all[i++].body.getReader(); } const q = await r.read(); if (!q.done) return c.enqueue(q.value); r = null; } } });
+	return new Response(joined.pipeThrough(new DecompressionStream('gzip')), { headers: { 'Content-Type': name.endsWith('.wasm') ? 'application/wasm' : 'application/octet-stream', 'Content-Length': n.size } }); }; })();
+</script>
+
+	</head>
+	<body>
+		<canvas id="canvas">
+			Your browser does not support the canvas tag.
+		</canvas>
+
+		<noscript>
+			Your browser does not support JavaScript.
+		</noscript>
+
+		<div id="status">
+			<img id="status-splash" class="show-image--true fullsize--true use-filter--true" src="index.png" alt="">
+			<progress id="status-progress"></progress>
+			<div id="status-notice"></div>
+		</div>
+
+		<script src="index.js"></script>
+		<script>
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":288778388,"index.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const GODOT_THREADS_ENABLED = false;
+const engine = new Engine(GODOT_CONFIG);
+
+(function () {
+	const statusOverlay = document.getElementById('status');
+	const statusProgress = document.getElementById('status-progress');
+	const statusNotice = document.getElementById('status-notice');
+
+	let initializing = true;
+	let statusMode = '';
+
+	function setStatusMode(mode) {
+		if (statusMode === mode || !initializing) {
+			return;
+		}
+		if (mode === 'hidden') {
+			statusOverlay.remove();
+			initializing = false;
+			return;
+		}
+		statusOverlay.style.visibility = 'visible';
+		statusProgress.style.display = mode === 'progress' ? 'block' : 'none';
+		statusNotice.style.display = mode === 'notice' ? 'block' : 'none';
+		statusMode = mode;
+	}
+
+	function setStatusNotice(text) {
+		while (statusNotice.lastChild) {
+			statusNotice.removeChild(statusNotice.lastChild);
+		}
+		const lines = text.split('\n');
+		lines.forEach((line) => {
+			statusNotice.appendChild(document.createTextNode(line));
+			statusNotice.appendChild(document.createElement('br'));
+		});
+	}
+
+	function displayFailureNotice(err) {
+		console.error(err);
+		if (err instanceof Error) {
+			setStatusNotice(err.message);
+		} else if (typeof err === 'string') {
+			setStatusNotice(err);
+		} else {
+			setStatusNotice('An unknown error occurred.');
+		}
+		setStatusMode('notice');
+		initializing = false;
+	}
+
+	const missing = Engine.getMissingFeatures({
+		threads: GODOT_THREADS_ENABLED,
+	});
+
+	if (missing.length !== 0) {
+		if (GODOT_CONFIG['serviceWorker'] && GODOT_CONFIG['ensureCrossOriginIsolationHeaders'] && 'serviceWorker' in navigator) {
+			let serviceWorkerRegistrationPromise;
+			try {
+				serviceWorkerRegistrationPromise = navigator.serviceWorker.getRegistration();
+			} catch (err) {
+				serviceWorkerRegistrationPromise = Promise.reject(new Error('Service worker registration failed.'));
+			}
+			// There's a chance that installing the service worker would fix the issue
+			Promise.race([
+				serviceWorkerRegistrationPromise.then((registration) => {
+					if (registration != null) {
+						return Promise.reject(new Error('Service worker already exists.'));
+					}
+					return registration;
+				}).then(() => engine.installServiceWorker()),
+				// For some reason, `getRegistration()` can stall
+				new Promise((resolve) => {
+					setTimeout(() => resolve(), 2000);
+				}),
+			]).then(() => {
+				// Reload if there was no error.
+				window.location.reload();
+			}).catch((err) => {
+				console.error('Error while registering service worker:', err);
+			});
+		} else {
+			// Display the message as usual
+			const missingMsg = 'Error\nThe following features required to run Godot projects on the Web are missing:\n';
+			displayFailureNotice(missingMsg + missing.join('\n'));
+		}
+	} else {
+		setStatusMode('progress');
+		engine.startGame({
+			'onProgress': function (current, total) {
+				if (current > 0 && total > 0) {
+					statusProgress.value = current;
+					statusProgress.max = total;
+				} else {
+					statusProgress.removeAttribute('value');
+					statusProgress.removeAttribute('max');
+				}
+			},
+		}).then(() => {
+			setStatusMode('hidden');
+		}, displayFailureNotice);
+	}
+}());
+		</script>
+	</body>
+</html>
+
